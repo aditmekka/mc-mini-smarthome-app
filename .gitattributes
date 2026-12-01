@@ -1,0 +1,30 @@
+# Normalise text to LF in the repository; the working tree follows per type below.
+* text=auto eol=lf
+
+# Windows scripts stay CRLF so they run from Explorer and Task Scheduler.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Firmware hex is generated output. Store it exactly as built so the bytes match
+# what was flashed.
+*.hex -text
+
+# The PictoBlox projects and the sketches it generated are reference material.
+# They keep their original bytes, so line endings are never rewritten.
+originals/** -text
+*.sb3 binary
+
+# Real binaries. Never let Git touch line endings in these.
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.zip binary
+
+# The PictoBlox projects and the sketches PictoBlox generated are third-party
+# material kept for reference, so they are left out of language statistics.
+originals/** linguist-vendored
+firmware/** linguist-generated

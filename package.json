@@ -1,0 +1,12 @@
+{
+  "name": "pictoblock-demo-flasher",
+  "private": true,
+  "type": "module",
+  "description": "Flashes the PictoBlox smart home demos to an Arduino Uno from the browser.",
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "site": "node scripts/build-site.mjs",
+    "fonts": "node scripts/fetch-fonts.mjs",
+    "firmware": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-firmware.ps1"
+  }
+}

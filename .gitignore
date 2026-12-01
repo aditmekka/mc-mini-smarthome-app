@@ -1,0 +1,22 @@
+# Arduino toolchain, downloaded once. 439 MB, never part of the project.
+tools/
+
+# Build output: firmware scratch, page assembly, browser profiles.
+build/
+_site/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dropped screenshots from the agent harness
+.dsh-drop/
+
+# Screenshots produced by the check scripts
+shot-*.png
+*.log
+
+# Node
+node_modules/
+npm-debug.log*

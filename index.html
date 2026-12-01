@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo flasher · mini smart home</title>
+  <meta name="description" content="Pick a smart home demo, see its wiring, and write it to the Arduino Uno on the bench.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">UNO</span>
+      <div>
+        <h1 id="app-title">Demo flasher</h1>
+        <p class="brand-sub"><span id="demo-count">demos with firmware</span></p>
+      </div>
+    </div>
+    <div class="port-bar">
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang" data-lang="id" aria-pressed="false">ID</button>
+      </div>
+      <button type="button" id="connect" class="connect">Connect board</button>
+      <p id="port-state" class="port-state">No port</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="list-pane" aria-labelledby="list-heading">
+      <h2 id="list-heading" class="pane-heading">Demos</h2>
+      <div class="list-scroll">
+        <div id="list" class="list" role="list"></div>
+      </div>
+    </section>
+
+    <section class="detail-pane" id="detail" aria-live="polite"></section>
+  </main>
+
+  <noscript>
+    <p class="note">This page needs JavaScript and a browser with Web Serial, such as Chrome or Edge.</p>
+  </noscript>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
