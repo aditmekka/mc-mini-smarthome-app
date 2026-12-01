@@ -87,11 +87,31 @@ Verified on this machine:
 - Every preview draws its parts and runs its frame loop, the LCD path carries real glyph dots, and reduced motion holds a single static frame.
 - No horizontal overflow at a 390 px phone viewport.
 - The fonts load from `assets/fonts`, so the page does not need the network.
+- **A real flash**, on a genuine Uno (VID 2341, PID 0043) on COM44, over Web Serial. Demos 07, 06 and 01 were written end to end in about 1.5 s each, and demo 07's sketch was then read back from the serial port at 9600, so the board was demonstrably running the new program. Two demos were flashed in one session without unplugging.
 
-**Not verified: an actual flash.** No board was attached while this was built. The STK500 sequence follows the published protocol and the ATmega328P page size, but it has never driven real hardware. Treat the first flash as a test:
+That first flash found two faults in the flasher, both now fixed:
 
-1. Flash demo 01. Expect the three LEDs to light in sequence within a few seconds of the progress bar finishing.
-2. If the board does not answer, the page says so instead of pretending it worked. Older Uno clones run the bootloader at 57600; the flasher tries that once automatically.
+| Fault | Fix |
+|---|---|
+| The signature was read as INSYNC, OK, three bytes. Optiboot answers INSYNC, three bytes, OK, so every flash failed the signature check and fell through to the 57600 retry. | Read the four bytes after INSYNC and take the signature from whichever side the OK is on. |
+| A reply that arrived after its 150 ms timeout stayed in the stream, so the next command read it and every later answer was shifted by a byte. | Resynchronise on the INSYNC marker before reading a reply, and try 57600 only when nothing answered at all, so a bad answer is reported instead of hidden. |
+
+Still not verified:
+
+- One board only: a genuine Uno R3 running Optiboot. The 57600 path for an older bootloader is in the code but has never had a board on it.
+- Demos 06 and 10 stay silent on the serial port without a DHT11 wired, so their flash is confirmed by the progress bar, not by the board's own output.
+
+Keep this tab in front while flashing. Chrome slows a background tab's timers to about one second, which is longer than the bootloader waits before it gives up, and the flash then fails with "The board did not answer".
+
+## Checking a flash without clicking
+
+`scripts/flash-check.mjs` drives the page over the DevTools protocol, so the board can be re-tested in one command. Start Chrome or Edge with `--remote-debugging-port=9333`, press **Connect board** once to grant the port, then:
+
+```
+node scripts/flash-check.mjs 07
+```
+
+It flashes that demo, prints the page's own log, and exits non-zero when the page reports a failure. The serial picker is browser chrome and cannot be driven from a script, so the script hands the app a port that was granted earlier; everything after that is the app's own code.
 
 ## Files
 
@@ -116,4 +136,5 @@ Verified on this machine:
 | `scripts/measure-panel.mjs` | Fails if the panel width or list position changes between demos |
 | `scripts/hover-check.mjs` | Checks a hovered card is not clipped and the last card is reachable |
 | `scripts/probe.mjs` | Samples a live preview over time, for checking animations |
+| `scripts/flash-check.mjs` | Flashes a demo through the page over the DevTools protocol, for re-testing real hardware |
 | `scripts/shot.mjs` | Screenshots a page after a real delay, so an animated state can be captured |
