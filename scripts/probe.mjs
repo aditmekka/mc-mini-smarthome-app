@@ -5,8 +5,9 @@ const SAMPLES = Number(process.env.SAMPLES ?? 6);
 const GAP = Number(process.env.GAP ?? 500);
 
 const targets = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-const page = targets.find((t) => t.type === 'page' && t.url.includes('localhost:5173'))
-  ?? targets.find((t) => t.type === 'page');
+const pages = targets.filter((t) => t.type === 'page');
+// Prefer a real web page over the browser's own dialogs.
+const page = pages.find((t) => /^https?:/.test(t.url)) ?? pages.at(-1) ?? targets[0];
 if (!page) throw new Error(`No page target. Saw: ${targets.map((t) => `${t.type} ${t.url}`).join(', ')}`);
 const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((resolve, reject) => {

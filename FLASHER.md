@@ -60,6 +60,8 @@ All 15 demos now compile. These come from the files as they arrived, not from th
 
 ## Hosting it on GitHub Pages
 
+Live at https://aditmekka.github.io/mc-mini-smarthome-app/, deployed from `main` by the workflow in `.github/workflows/pages.yml`.
+
 The site is static: HTML, CSS and JavaScript with no build step, no server code, and only relative paths. It runs from any HTTPS host, including a GitHub Pages project site at `/repo-name/`, which was tested.
 
 Web Serial needs a secure context, and Pages serves HTTPS, so the browser accepts it there. Two things stay true wherever it is hosted:
