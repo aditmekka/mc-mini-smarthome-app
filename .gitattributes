@@ -8,11 +8,11 @@
 
 # Firmware hex is generated output. Store it exactly as built so the bytes match
 # what was flashed.
-*.hex -text
+*.hex -text -eol
 
 # The PictoBlox projects and the sketches it generated are reference material.
 # They keep their original bytes, so line endings are never rewritten.
-originals/** -text
+originals/** -text -eol
 *.sb3 binary
 
 # Real binaries. Never let Git touch line endings in these.
