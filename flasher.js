@@ -155,10 +155,33 @@ export class UnoFlasher {
     this.buffer.length = 0;
   }
 
+  // Reads until the sequence shows up, dropping anything in between. The link has
+  // no framing, so a late answer from an earlier command lands in the same stream;
+  // matching on the marker is how the conversation gets back in step.
+  async #scan(sequence, timeoutMs = 2000) {
+    const deadline = performance.now() + timeoutMs;
+    let at = 0;
+    while (performance.now() < deadline) {
+      if (!this.buffer.length) {
+        await sleep(4);
+        continue;
+      }
+      const byte = this.buffer.shift();
+      if (byte === sequence[at]) {
+        at += 1;
+        if (at === sequence.length) return;
+      } else {
+        at = byte === sequence[0] ? 1 : 0;
+      }
+    }
+    throw new FlashError(this.m.stopped);
+  }
+
   async #expectOk() {
-    const [first, second] = await this.#read(2);
-    if (first !== STK.INSYNC || second !== STK.OK) {
-      throw new FlashError(this.m.rejected(first.toString(16), second.toString(16)));
+    await this.#scan([STK.INSYNC]);
+    const [status] = await this.#read(1);
+    if (status !== STK.OK) {
+      throw new FlashError(this.m.rejected(STK.INSYNC.toString(16), status.toString(16)));
     }
   }
 
@@ -172,14 +195,14 @@ export class UnoFlasher {
   }
 
   async #sync() {
+    this.#dropInput();
     for (let attempt = 0; attempt < 40; attempt++) {
-      this.#dropInput();
       try {
         await this.#write([STK.GET_SYNC, STK.CRC_EOP]);
-        const [a, b] = await this.#read(2, 150);
-        if (a === STK.INSYNC && b === STK.OK) return;
+        await this.#scan([STK.INSYNC, STK.OK], 250);
+        return;
       } catch {
-        // no answer yet, retry
+        // No answer yet: the board may still be starting the bootloader.
       }
       await sleep(50);
     }
@@ -187,10 +210,15 @@ export class UnoFlasher {
   }
 
   async #signature() {
+    this.#dropInput();
     await this.#write([STK.READ_SIGNATURE, STK.CRC_EOP]);
-    const [a, b, s1, s2, s3] = await this.#read(5);
-    if (a !== STK.INSYNC || b !== STK.OK) throw new FlashError(this.m.noSignature);
-    return [s1, s2, s3];
+    await this.#scan([STK.INSYNC], 2500);
+    const tail = await this.#read(4, 2500);
+    // Optiboot answers INSYNC, signature, OK; the STK500 document has INSYNC, OK,
+    // signature. Both are in the field, so take the three bytes next to the marker.
+    if (tail[3] === STK.OK) return tail.slice(0, 3);
+    if (tail[0] === STK.OK) return tail.slice(1);
+    throw new FlashError(this.m.noSignature);
   }
 
   async flash(firmware) {
@@ -198,6 +226,7 @@ export class UnoFlasher {
 
     let signature = null;
     for (const baudRate of [115200, 57600]) {
+      let synced = false;
       try {
         if (baudRate !== 115200) {
           this.onLog(this.m.oldBootloader);
@@ -206,10 +235,13 @@ export class UnoFlasher {
         }
         await this.#reset();
         await this.#sync();
+        synced = true;
         signature = await this.#signature();
         break;
       } catch (error) {
-        if (baudRate === 57600) throw error;
+        // The baud rate is only a guess, so try the other one when nothing answered
+        // at all. An answer that came back wrong will not improve at another speed.
+        if (synced || baudRate === 57600) throw error;
       }
     }
 
